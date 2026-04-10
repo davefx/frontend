@@ -24,6 +24,7 @@ import {
   mdiScrewdriver,
   mdiScriptText,
   mdiShape,
+  mdiShieldLock,
   mdiSofa,
   mdiStarFourPoints,
   mdiTextBoxOutline,
@@ -190,7 +191,7 @@ export const configSections: Record<string, PageNavigation[]> = {
       translationKey: "people",
       iconPath: mdiAccount,
       iconColor: "#5A87FA",
-      component: ["person", "users"],
+      component: ["person", "users", "acl"],
       adminOnly: true,
     },
     {
@@ -412,6 +413,15 @@ export const configSections: Record<string, PageNavigation[]> = {
       path: "/config/users",
       translationKey: "ui.panel.config.users.caption",
       iconPath: mdiBadgeAccountHorizontal,
+      iconColor: "#5A87FA",
+      core: true,
+      adminOnly: true,
+    },
+    {
+      component: "acl",
+      path: "/config/acl",
+      translationKey: "ui.panel.config.acl.caption",
+      iconPath: mdiShieldLock,
       iconColor: "#5A87FA",
       core: true,
       adminOnly: true,
@@ -674,6 +684,10 @@ class HaPanelConfig extends HassRouterPage {
       users: {
         tag: "ha-config-users",
         load: () => import("./users/ha-config-users"),
+      },
+      acl: {
+        tag: "ha-config-acl",
+        load: () => import("./acl/ha-config-acl"),
       },
       zone: {
         tag: "ha-config-zone",

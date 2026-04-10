@@ -7047,6 +7047,68 @@
             "failed": "Failed to change username"
           }
         },
+        "acl": {
+          "caption": "Access control",
+          "description": "Manage roles, permissions, and audit access",
+          "roles": {
+            "caption": "Roles",
+            "add_role": "Create role",
+            "headers": {
+              "name": "Name",
+              "type": "Type",
+              "policy": "Policy"
+            },
+            "system_role": "System",
+            "custom_role": "Custom",
+            "delete_confirm": "Are you sure you want to delete the role \"{name}\"?"
+          },
+          "rules": {
+            "caption": "Rules",
+            "add_rule": "Create rule",
+            "headers": {
+              "role": "Role",
+              "category": "Category",
+              "target": "Target",
+              "permission": "Permission",
+              "effect": "Effect"
+            },
+            "effect_allow": "Allow",
+            "effect_deny": "Deny"
+          },
+          "audit": {
+            "caption": "Audit log",
+            "clear": "Clear log",
+            "clear_confirm": "Are you sure you want to clear the entire audit log?",
+            "headers": {
+              "timestamp": "Time",
+              "action": "Action",
+              "user": "User",
+              "target": "Target",
+              "result": "Result"
+            },
+            "actions": {
+              "permission_denied": "Permission denied",
+              "role_created": "Role created",
+              "role_updated": "Role updated",
+              "role_deleted": "Role deleted",
+              "rule_created": "Rule created",
+              "rule_updated": "Rule updated",
+              "rule_deleted": "Rule deleted",
+              "user_group_changed": "User group changed"
+            }
+          },
+          "categories": {
+            "entities": "Entities",
+            "services": "Services",
+            "automations": "Automations"
+          },
+          "permissions": {
+            "read": "Read",
+            "control": "Control",
+            "edit": "Edit",
+            "trigger": "Trigger"
+          }
+        },
         "application_credentials": {
           "caption": "Application credentials",
           "description": "Manage the OAuth application credentials used by integrations",
