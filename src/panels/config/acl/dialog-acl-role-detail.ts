@@ -5,13 +5,13 @@ import "../../../components/ha-button";
 import "../../../components/ha-dialog";
 import "../../../components/ha-icon-button";
 import "../../../components/ha-alert";
+import "../../../components/input/ha-input";
 import type { HomeAssistant } from "../../../types";
 import {
   createACLGroup,
   updateACLGroup,
   deleteACLGroup,
 } from "../../../data/acl";
-import type { ACLGroup } from "../../../data/acl";
 import { showConfirmationDialog } from "../../../dialogs/generic/show-dialog-box";
 import type { ACLRoleDetailDialogParams } from "./show-dialog-acl-role-detail";
 import "./acl-policy-editor";
@@ -74,13 +74,13 @@ class DialogACLRoleDetail extends LitElement {
           : nothing}
 
         <div class="form">
-          <ha-textfield
+          <ha-input
             .value=${this._name}
             .label=${"Name"}
             required
             .disabled=${isSystem}
             @input=${this._nameChanged}
-          ></ha-textfield>
+          ></ha-input>
 
           ${isSystem
             ? html`
@@ -193,7 +193,7 @@ class DialogACLRoleDetail extends LitElement {
       font-size: 16px;
       font-weight: 500;
     }
-    ha-textfield {
+    ha-input {
       display: block;
     }
   `;

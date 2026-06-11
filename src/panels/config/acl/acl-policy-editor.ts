@@ -3,8 +3,10 @@ import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators";
 import "../../../components/ha-button";
 import "../../../components/ha-icon-button";
+import "../../../components/ha-list-item";
 import "../../../components/ha-select";
-import "../../../components/ha-switch";
+import "../../../components/ha-svg-icon";
+import "../../../components/input/ha-input";
 import type { HomeAssistant } from "../../../types";
 import { fireEvent } from "../../../common/dom/fire_event";
 
@@ -15,6 +17,8 @@ interface PolicyRow {
   control: boolean | null;
   edit: boolean | null;
   trigger: boolean | null;
+  // Rows are also indexed by field/permission name in the update handlers.
+  [key: string]: string | boolean | null;
 }
 
 const CATEGORIES = ["entities", "services", "automations"] as const;
@@ -49,9 +53,8 @@ class ACLPolicyEditor extends LitElement {
           (cat) => html`
             <ha-button
               .appearance=${cat === this._activeCategory ? "filled" : "plain"}
-              @click=${() => {
-                this._activeCategory = cat;
-              }}
+              .category=${cat}
+              @click=${this._selectCategory}
             >
               ${this.hass.localize(`ui.panel.config.acl.categories.${cat}`)}
             </ha-button>
@@ -71,8 +74,8 @@ class ACLPolicyEditor extends LitElement {
                 <ha-select
                   .value=${row.targetType}
                   label="Target type"
-                  @selected=${(ev: Event) =>
-                    this._updateRow(index, "targetType", (ev.target as any).value)}
+                  .rowIndex=${index}
+                  @selected=${this._targetTypeChanged}
                 >
                   ${TARGET_TYPES_BY_CATEGORY[this._activeCategory].map(
                     (tt) => html`
@@ -82,16 +85,12 @@ class ACLPolicyEditor extends LitElement {
                 </ha-select>
                 ${row.targetType !== "all"
                   ? html`
-                      <ha-textfield
+                      <ha-input
                         .value=${row.targetId}
                         label="Target ID"
-                        @input=${(ev: Event) =>
-                          this._updateRow(
-                            index,
-                            "targetId",
-                            (ev.target as HTMLInputElement).value
-                          )}
-                      ></ha-textfield>
+                        .rowIndex=${index}
+                        @input=${this._targetIdChanged}
+                      ></ha-input>
                     `
                   : nothing}
               </div>
@@ -102,12 +101,9 @@ class ACLPolicyEditor extends LitElement {
                       <label>${perm}</label>
                       <ha-select
                         .value=${this._permValue(row, perm)}
-                        @selected=${(ev: Event) =>
-                          this._updateRowPerm(
-                            index,
-                            perm,
-                            (ev.target as any).value
-                          )}
+                        .rowIndex=${index}
+                        .permName=${perm}
+                        @selected=${this._permChanged}
                       >
                         <ha-list-item value="none">—</ha-list-item>
                         <ha-list-item value="allow">Allow</ha-list-item>
@@ -119,7 +115,8 @@ class ACLPolicyEditor extends LitElement {
               </div>
               <ha-icon-button
                 .path=${mdiDelete}
-                @click=${() => this._removeRow(index)}
+                .rowIndex=${index}
+                @click=${this._removeRow}
               ></ha-icon-button>
             </div>
           `
@@ -133,11 +130,8 @@ class ACLPolicyEditor extends LitElement {
     `;
   }
 
-  private _permValue(
-    row: PolicyRow,
-    perm: string
-  ): string {
-    const val = (row as Record<string, unknown>)[perm];
+  private _permValue(row: PolicyRow, perm: string): string {
+    const val = row[perm];
     if (val === true) return "allow";
     if (val === false) return "deny";
     return "none";
@@ -214,10 +208,7 @@ class ACLPolicyEditor extends LitElement {
     return rows;
   }
 
-  private _rowsToPolicy(
-    category: string,
-    rows: PolicyRow[]
-  ): Record<string, unknown> {
+  private _rowsToPolicy(rows: PolicyRow[]): Record<string, unknown> {
     const catPolicy: Record<string, unknown> = {};
 
     for (const row of rows) {
@@ -244,13 +235,17 @@ class ACLPolicyEditor extends LitElement {
 
   private _fireChange(rows: PolicyRow[]): void {
     const newPolicy = { ...this.policy };
-    const compiled = this._rowsToPolicy(this._activeCategory, rows);
+    const compiled = this._rowsToPolicy(rows);
     if (Object.keys(compiled).length > 0) {
       newPolicy[this._activeCategory] = compiled;
     } else {
       delete newPolicy[this._activeCategory];
     }
     fireEvent(this, "policy-changed", { policy: newPolicy });
+  }
+
+  private _selectCategory(ev: Event): void {
+    this._activeCategory = (ev.currentTarget as any).category;
   }
 
   private _addRow(): void {
@@ -266,29 +261,37 @@ class ACLPolicyEditor extends LitElement {
     this._fireChange(rows);
   }
 
-  private _removeRow(index: number): void {
+  private _removeRow(ev: Event): void {
+    const index = (ev.currentTarget as any).rowIndex as number;
     const rows = this._policyToRows(this._activeCategory);
     rows.splice(index, 1);
     this._fireChange(rows);
   }
 
-  private _updateRow(
-    index: number,
-    field: string,
-    value: string
-  ): void {
+  private _targetTypeChanged(ev: Event): void {
+    const el = ev.currentTarget as any;
+    this._updateRow(el.rowIndex, "targetType", el.value);
+  }
+
+  private _targetIdChanged(ev: Event): void {
+    const el = ev.currentTarget as any;
+    this._updateRow(el.rowIndex, "targetId", el.value);
+  }
+
+  private _permChanged(ev: Event): void {
+    const el = ev.currentTarget as any;
+    this._updateRowPerm(el.rowIndex, el.permName, el.value);
+  }
+
+  private _updateRow(index: number, field: string, value: string): void {
     const rows = this._policyToRows(this._activeCategory);
-    (rows[index] as Record<string, unknown>)[field] = value;
+    rows[index][field] = value;
     this._fireChange(rows);
   }
 
-  private _updateRowPerm(
-    index: number,
-    perm: string,
-    value: string
-  ): void {
+  private _updateRowPerm(index: number, perm: string, value: string): void {
     const rows = this._policyToRows(this._activeCategory);
-    (rows[index] as Record<string, unknown>)[perm] =
+    rows[index][perm] =
       value === "allow" ? true : value === "deny" ? false : null;
     this._fireChange(rows);
   }
@@ -351,7 +354,7 @@ class ACLPolicyEditor extends LitElement {
     ha-select {
       --ha-select-min-width: 80px;
     }
-    ha-textfield {
+    ha-input {
       display: block;
     }
   `;
@@ -360,5 +363,8 @@ class ACLPolicyEditor extends LitElement {
 declare global {
   interface HTMLElementTagNameMap {
     "acl-policy-editor": ACLPolicyEditor;
+  }
+  interface HASSDomEvents {
+    "policy-changed": { policy: Record<string, unknown> };
   }
 }

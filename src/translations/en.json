@@ -7113,7 +7113,8 @@
             "read": "Read",
             "control": "Control",
             "edit": "Edit",
-            "trigger": "Trigger"
+            "trigger": "Trigger",
+            "manage": "Manage"
           }
         },
         "application_credentials": {
