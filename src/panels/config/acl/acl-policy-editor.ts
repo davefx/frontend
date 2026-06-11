@@ -6,9 +6,12 @@ import "../../../components/ha-icon-button";
 import "../../../components/ha-list-item";
 import "../../../components/ha-select";
 import "../../../components/ha-svg-icon";
+import "../../../components/ha-switch";
+import "../../../components/ha-settings-row";
 import "../../../components/input/ha-input";
 import type { HomeAssistant } from "../../../types";
 import { fireEvent } from "../../../common/dom/fire_event";
+import type { LocalizeKeys } from "../../../common/translations/localize";
 
 interface PolicyRow {
   targetType: string;
@@ -34,6 +37,15 @@ const PERMISSIONS_BY_CATEGORY: Record<string, string[]> = {
   services: ["read", "control"],
   automations: ["read", "edit", "trigger"],
 };
+
+// Global delegated-management flags stored under the policy's `admin` category.
+const MANAGEMENT_FLAGS = [
+  "manage_groups",
+  "manage_automations",
+  "manage_scripts",
+  "manage_scenes",
+  "escalate",
+] as const;
 
 @customElement("acl-policy-editor")
 class ACLPolicyEditor extends LitElement {
@@ -127,7 +139,64 @@ class ACLPolicyEditor extends LitElement {
         <ha-svg-icon slot="icon" .path=${mdiPlus}></ha-svg-icon>
         Add permission
       </ha-button>
+
+      <h4 class="management-title">
+        ${this.hass.localize("ui.panel.config.acl.management.title")}
+      </h4>
+      ${MANAGEMENT_FLAGS.map(
+        (flag) => html`
+          <ha-settings-row>
+            <span slot="heading">
+              ${this.hass.localize(
+                `ui.panel.config.acl.management.${flag}` as LocalizeKeys
+              )}
+            </span>
+            <span slot="description">
+              ${this.hass.localize(
+                `ui.panel.config.acl.management.${flag}_description` as LocalizeKeys
+              )}
+            </span>
+            <ha-switch
+              .checked=${this._managementFlag(flag)}
+              .flag=${flag}
+              @change=${this._managementFlagChanged}
+            ></ha-switch>
+          </ha-settings-row>
+        `
+      )}
     `;
+  }
+
+  private _managementFlag(flag: string): boolean {
+    const admin = this.policy.admin;
+    return (
+      typeof admin === "object" &&
+      admin !== null &&
+      (admin as Record<string, unknown>)[flag] === true
+    );
+  }
+
+  private _managementFlagChanged(ev: Event): void {
+    const el = ev.currentTarget as any;
+    const flag = el.flag as string;
+    const checked = el.checked as boolean;
+    const admin: Record<string, unknown> = {
+      ...(typeof this.policy.admin === "object" && this.policy.admin !== null
+        ? (this.policy.admin as Record<string, unknown>)
+        : {}),
+    };
+    if (checked) {
+      admin[flag] = true;
+    } else {
+      delete admin[flag];
+    }
+    const newPolicy = { ...this.policy };
+    if (Object.keys(admin).length > 0) {
+      newPolicy.admin = admin;
+    } else {
+      delete newPolicy.admin;
+    }
+    fireEvent(this, "policy-changed", { policy: newPolicy });
   }
 
   private _permValue(row: PolicyRow, perm: string): string {
@@ -304,6 +373,11 @@ class ACLPolicyEditor extends LitElement {
       display: flex;
       gap: 8px;
       margin-bottom: 16px;
+    }
+    .management-title {
+      margin: 24px 0 0;
+      font-size: 16px;
+      font-weight: 500;
     }
     .rules {
       display: flex;

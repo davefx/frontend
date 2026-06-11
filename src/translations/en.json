@@ -7115,6 +7115,19 @@
             "edit": "Edit",
             "trigger": "Trigger",
             "manage": "Manage"
+          },
+          "management": {
+            "title": "Management permissions",
+            "manage_groups": "Manage groups",
+            "manage_groups_description": "Create, edit, and delete custom roles",
+            "manage_automations": "Author automations",
+            "manage_automations_description": "Create, edit, and delete automations",
+            "manage_scripts": "Author scripts",
+            "manage_scripts_description": "Create, edit, and delete scripts",
+            "manage_scenes": "Author scenes",
+            "manage_scenes_description": "Create, edit, and delete scenes",
+            "escalate": "Grant beyond own permissions",
+            "escalate_description": "Allow granting permissions this role does not hold itself"
           }
         },
         "application_credentials": {
