@@ -5,13 +5,11 @@ import "../../../components/ha-button";
 import "../../../components/ha-dialog";
 import "../../../components/ha-icon-button";
 import "../../../components/ha-alert";
+import "../../../components/ha-list-item";
 import "../../../components/ha-select";
+import "../../../components/input/ha-input";
 import type { HomeAssistant } from "../../../types";
-import {
-  createACLRule,
-  updateACLRule,
-  deleteACLRule,
-} from "../../../data/acl";
+import { createACLRule, updateACLRule, deleteACLRule } from "../../../data/acl";
 import type {
   ACLCategory,
   ACLTargetType,
@@ -22,7 +20,14 @@ import { showConfirmationDialog } from "../../../dialogs/generic/show-dialog-box
 import type { ACLRuleDetailDialogParams } from "./show-dialog-acl-rule-detail";
 
 const TARGET_TYPES_BY_CATEGORY: Record<string, ACLTargetType[]> = {
-  entities: ["all", "entity_ids", "device_ids", "area_ids", "label_ids", "domains"],
+  entities: [
+    "all",
+    "entity_ids",
+    "device_ids",
+    "area_ids",
+    "label_ids",
+    "domains",
+  ],
   services: ["all", "service_ids", "domains"],
   automations: ["all", "entity_ids", "label_ids"],
 };
@@ -72,7 +77,8 @@ class DialogACLRuleDetail extends LitElement {
       this._effect = params.rule.effect;
       this._priority = params.rule.priority;
     } else {
-      this._roleId = params.groups.filter((g) => !g.system_generated)[0]?.id || "";
+      this._roleId =
+        params.groups.filter((g) => !g.system_generated)[0]?.id || "";
       this._category = "entities";
       this._targetType = "all";
       this._targetId = "";
@@ -116,9 +122,7 @@ class DialogACLRuleDetail extends LitElement {
           <ha-select
             .value=${this._roleId}
             label="Role"
-            @selected=${(ev: Event) => {
-              this._roleId = (ev.target as any).value;
-            }}
+            @selected=${this._roleChanged}
           >
             ${customGroups.map(
               (g) => html`
@@ -130,12 +134,7 @@ class DialogACLRuleDetail extends LitElement {
           <ha-select
             .value=${this._category}
             label="Category"
-            @selected=${(ev: Event) => {
-              this._category = (ev.target as any).value as ACLCategory;
-              // Reset dependent fields
-              this._targetType = "all";
-              this._permission = PERMISSIONS_BY_CATEGORY[this._category][0];
-            }}
+            @selected=${this._categoryChanged}
           >
             <ha-list-item value="entities">
               ${this.hass.localize("ui.panel.config.acl.categories.entities")}
@@ -144,43 +143,36 @@ class DialogACLRuleDetail extends LitElement {
               ${this.hass.localize("ui.panel.config.acl.categories.services")}
             </ha-list-item>
             <ha-list-item value="automations">
-              ${this.hass.localize("ui.panel.config.acl.categories.automations")}
+              ${this.hass.localize(
+                "ui.panel.config.acl.categories.automations"
+              )}
             </ha-list-item>
           </ha-select>
 
           <ha-select
             .value=${this._targetType}
             label="Target type"
-            @selected=${(ev: Event) => {
-              this._targetType = (ev.target as any).value as ACLTargetType;
-              if (this._targetType === "all") this._targetId = "";
-            }}
+            @selected=${this._targetTypeChanged}
           >
             ${targetTypes.map(
-              (tt) => html`
-                <ha-list-item .value=${tt}>${tt}</ha-list-item>
-              `
+              (tt) => html` <ha-list-item .value=${tt}>${tt}</ha-list-item> `
             )}
           </ha-select>
 
           ${this._targetType !== "all"
             ? html`
-                <ha-textfield
+                <ha-input
                   .value=${this._targetId}
                   label="Target ID"
-                  @input=${(ev: Event) => {
-                    this._targetId = (ev.target as HTMLInputElement).value;
-                  }}
-                ></ha-textfield>
+                  @input=${this._targetIdChanged}
+                ></ha-input>
               `
             : nothing}
 
           <ha-select
             .value=${this._permission}
             label="Permission"
-            @selected=${(ev: Event) => {
-              this._permission = (ev.target as any).value as ACLPermission;
-            }}
+            @selected=${this._permissionChanged}
           >
             ${permissions.map(
               (p) => html`
@@ -194,9 +186,7 @@ class DialogACLRuleDetail extends LitElement {
           <ha-select
             .value=${this._effect}
             label="Effect"
-            @selected=${(ev: Event) => {
-              this._effect = (ev.target as any).value as ACLEffect;
-            }}
+            @selected=${this._effectChanged}
           >
             <ha-list-item value="allow">
               ${this.hass.localize("ui.panel.config.acl.rules.effect_allow")}
@@ -206,14 +196,12 @@ class DialogACLRuleDetail extends LitElement {
             </ha-list-item>
           </ha-select>
 
-          <ha-textfield
+          <ha-input
             .value=${String(this._priority)}
             label="Priority (lower = higher)"
             type="number"
-            @input=${(ev: Event) => {
-              this._priority = parseInt((ev.target as HTMLInputElement).value) || 0;
-            }}
-          ></ha-textfield>
+            @input=${this._priorityChanged}
+          ></ha-input>
         </div>
 
         <div slot="primaryAction">
@@ -241,23 +229,53 @@ class DialogACLRuleDetail extends LitElement {
     `;
   }
 
+  private _roleChanged(ev: Event): void {
+    this._roleId = (ev.target as any).value;
+  }
+
+  private _categoryChanged(ev: Event): void {
+    this._category = (ev.target as any).value as ACLCategory;
+    // Reset dependent fields to valid defaults for the new category.
+    this._targetType = "all";
+    this._permission = PERMISSIONS_BY_CATEGORY[this._category][0];
+  }
+
+  private _targetTypeChanged(ev: Event): void {
+    this._targetType = (ev.target as any).value as ACLTargetType;
+    if (this._targetType === "all") {
+      this._targetId = "";
+    }
+  }
+
+  private _targetIdChanged(ev: Event): void {
+    this._targetId = (ev.target as any).value;
+  }
+
+  private _permissionChanged(ev: Event): void {
+    this._permission = (ev.target as any).value as ACLPermission;
+  }
+
+  private _effectChanged(ev: Event): void {
+    this._effect = (ev.target as any).value as ACLEffect;
+  }
+
+  private _priorityChanged(ev: Event): void {
+    this._priority = parseInt((ev.target as any).value, 10) || 0;
+  }
+
   private async _save(): Promise<void> {
     this._error = undefined;
     this._submitting = true;
     try {
       if (this._isEditing) {
-        const result = await updateACLRule(
-          this.hass,
-          this._params!.rule!.id,
-          {
-            category: this._category,
-            target_type: this._targetType,
-            target_id: this._targetId || undefined,
-            permission: this._permission,
-            effect: this._effect,
-            priority: this._priority,
-          }
-        );
+        const result = await updateACLRule(this.hass, this._params!.rule!.id, {
+          category: this._category,
+          target_type: this._targetType,
+          target_id: this._targetId || undefined,
+          permission: this._permission,
+          effect: this._effect,
+          priority: this._priority,
+        });
         this._params!.updateCallback?.(result.rule);
       } else {
         const result = await createACLRule(this.hass, {
@@ -302,7 +320,7 @@ class DialogACLRuleDetail extends LitElement {
       gap: 16px;
     }
     ha-select,
-    ha-textfield {
+    ha-input {
       display: block;
     }
   `;
