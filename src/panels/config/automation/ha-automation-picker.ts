@@ -2,6 +2,7 @@ import "@home-assistant/webawesome/dist/components/divider/divider";
 import { ResizeController } from "@lit-labs/observers/resize-controller";
 import { consume } from "@lit/context";
 import {
+  mdiAccountSwitch,
   mdiCog,
   mdiContentDuplicate,
   mdiDelete,
@@ -127,6 +128,7 @@ import {
   getAssistantsTableColumn,
 } from "../voice-assistants/expose/assistants-table-column";
 import { getAvailableAssistants } from "../voice-assistants/expose/available-assistants";
+import { showAutomationOwnerDialog } from "./show-dialog-automation-owner";
 import { showNewAutomationDialog } from "./show-dialog-new-automation";
 
 type AutomationItem = AutomationEntity & {
@@ -745,6 +747,12 @@ class HaAutomationPicker extends SubscribeMixin(LitElement) {
           <ha-svg-icon .path=${mdiContentDuplicate} slot="icon"></ha-svg-icon>
           ${this.hass.localize("ui.panel.config.automation.picker.duplicate")}
         </ha-dropdown-item>
+        <ha-dropdown-item value="change_owner">
+          <ha-svg-icon .path=${mdiAccountSwitch} slot="icon"></ha-svg-icon>
+          ${this.hass.localize(
+            "ui.panel.config.automation.picker.owner.change_owner"
+          )}
+        </ha-dropdown-item>
         <ha-dropdown-item value="toggle">
           <ha-svg-icon
             .path=${this._overflowAutomation?.state === "off"
@@ -989,7 +997,21 @@ class HaAutomationPicker extends SubscribeMixin(LitElement) {
       case "duplicate":
         this._duplicate(this._overflowAutomation);
         break;
+      case "change_owner":
+        this._changeOwner(this._overflowAutomation);
+        break;
     }
+  };
+
+  private _changeOwner = (automation: AutomationItem) => {
+    const automationId = automation.attributes.id;
+    if (!automationId) {
+      return;
+    }
+    showAutomationOwnerDialog(this, {
+      automationId,
+      automationName: automation.name,
+    });
   };
 
   private _showInfo = (automation: AutomationItem) => {

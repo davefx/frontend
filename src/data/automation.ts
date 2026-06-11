@@ -409,6 +409,23 @@ export const saveAutomationConfig = (
   config: AutomationConfig
 ) => hass.callApi<undefined>("POST", `config/automation/config/${id}`, config);
 
+export const fetchAutomationOwner = (hass: HomeAssistant, id: string) =>
+  hass.callWS<{ owner_id: string | null }>({
+    type: "config/automation/get_owner",
+    automation_id: id,
+  });
+
+export const setAutomationOwner = (
+  hass: HomeAssistant,
+  id: string,
+  userId: string
+) =>
+  hass.callWS({
+    type: "config/automation/set_owner",
+    automation_id: id,
+    user_id: userId,
+  });
+
 export const normalizeAutomationConfig = <
   T extends Partial<AutomationConfig> | AutomationConfig,
 >(

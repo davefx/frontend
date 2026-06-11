@@ -5003,6 +5003,13 @@
             "delete_confirm_title": "Delete automation?",
             "delete_confirm_text": "{name} will be permanently deleted.",
             "duplicate": "[%key:ui::common::duplicate%]",
+            "owner": {
+              "change_owner": "Change owner",
+              "title": "Automation owner",
+              "description": "Automatic triggers run {name} with this user's permissions. Manual triggers always run as the user who triggers them.",
+              "run_as": "Runs as",
+              "transfer": "Transfer"
+            },
             "disabled": "Disabled",
             "state": "State",
             "filtered_by_blueprint": "blueprint: {name}",
